@@ -11,7 +11,7 @@ Three co-op word games in one phone-friendly page. Each one works with 2 players
   No match? The words you just said become the new pair. 3 tries, for 3, 2 or 1 point.
 
 ## English and Korean
-Tap **EN / 한국어** to switch. Rules, buttons and words all change. The Korean version keeps the English under every word. In a room, each phone picks its own language, and a listed word counts as the same answer in either one. The choice is saved in the browser and shared with the other games on the same site. `?lang=ko` or `?lang=en` in the address overrides it, and a first visit follows the phone's language.
+Tap **EN / 한국어** to switch. Rules, buttons and words all change. The Korean version keeps the English under every word. In a room, each phone picks its own language, and a listed word counts as the same answer in either one. The choice is saved in the browser and shared with the other games on the same site. `?lang=ko` or `?lang=en` in the address overrides it, and a first visit starts in English.
 
 ## Two ways to play
 - **One phone:** pass it around. Secret screens stay covered until the right player taps "I'm …".
