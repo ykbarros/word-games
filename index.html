@@ -215,6 +215,15 @@
   .leafrow .pairlbl b{color:var(--ink)}
   .leafno{width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-family:var(--display);font-size:13px;display:flex;align-items:center;justify-content:center}
 
+  /* the English under a Korean word or game name */
+  .wen,.nen{display:block;font-family:var(--body);text-transform:none;letter-spacing:0;font-weight:700;line-height:1.15;opacity:.68}
+  .wen{font-size:.62em;margin-top:3px}
+  .nen{font-size:max(12px,.36em);margin-top:4px;color:var(--ink)}
+  .cw .wen{font-size:max(8.5px,.76em);margin:2px 0 0}
+  .cw.s1,.cw.s3{flex-direction:column}
+  .cw.s1 .wen,.cw.s3 .wen{margin:0 2px 0 0}
+  .pw .wen{font-size:.6em;color:inherit;margin-top:3px}
+
   /* ---- Medium ---- */
   .pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
   .pw{background:var(--paper);color:var(--paper-ink);border-radius:18px;padding:18px 10px;text-align:center;font-family:var(--display);text-transform:uppercase;
@@ -892,7 +901,7 @@ readWordList(`사과: 과일, 빨강, 빨간색, 나무, 아이폰, 애플, 뉴�
 
 const MODES = {
   one: {
-    get name() { return L("Just One", "딱 한마디"); }, color: "var(--m-one)", min: 2, max: 10, get ppl() { return L("2–10 players · co-op", "2~10명 · 협동"); },
+    get name() { return L("Just One", "단 하나"); }, color: "var(--m-one)", min: 2, max: 10, get ppl() { return L("2–10 players · co-op", "2~10명 · 협동"); },
     get pitch() { return L("Everyone writes a one-word clue for the guesser. But if your clue matches someone else's, both are cancelled.", "술래에게 한 단어로 힌트를 주세요. 다른 사람과 힌트가 겹치면 둘 다 지워져요."); },
     get rules() { return [
       L("One player is the <b>guesser</b>. Everyone else sees the mystery word.", "한 명이 <b>술래</b>예요. 나머지는 비밀 단어를 봐요."),
@@ -913,7 +922,7 @@ const MODES = {
     ]; }
   },
   medium: {
-    get name() { return L("Medium", "통했다"); }, color: "var(--m-medium)", min: 2, max: 10, get ppl() { return L("2–10 players · co-op", "2~10명 · 협동"); },
+    get name() { return L("Medium", "찌찌뽕"); }, color: "var(--m-medium)", min: 2, max: 10, get ppl() { return L("2–10 players · co-op", "2~10명 · 협동"); },
     get pitch() { return L("Two players, two words. On 3-2-1, both say the word that sits between them. Can you read each other's minds?", "두 사람, 두 단어. 하나, 둘, 셋에 그 사이에 있는 단어를 동시에 말하세요. 같은 말이 나올까요?"); },
     get rules() { return [
       L("Two players each play a word card from their hand.", "두 사람이 손에 든 단어 카드를 한 장씩 내요."),
@@ -995,6 +1004,10 @@ function keyOf(s) {
 // wt() translates a listed word for this phone; canon() treats "사과" and "apple" as the same answer.
 const BY_W = new Map(WORDS.map(x => [x.w, x]));
 const wt = w => LANG === "ko" && BY_W.has(w) ? BY_W.get(w).ko : w;
+// in Korean, every listed word also shows its English: under it on cards, in brackets inside a sentence
+const wtx = w => LANG === "ko" && BY_W.has(w) ? `${esc(wt(w))}<small class="wen" lang="en">${esc(w)}</small>` : esc(w);
+const wti = w => LANG === "ko" && BY_W.has(w) ? `${wt(w)} (${w})` : w;
+const enName = k => LANG === "ko" ? `<small class="nen" lang="en">${{ one: "Just One", clover: "So Clover!", medium: "Medium" }[k]}</small>` : "";
 const KO_KEY = new Map(WORDS.map(x => [keyOf(x.ko), keyOf(x.w)]));
 Object.entries({ "계란": "Egg", "스시": "Sushi", "버거": "Burger", "강아지": "Dog", "귀신": "Ghost", "해": "Sun", "티비": "Television", "휴대폰": "Phone",
   "복싱": "Boxing", "티켓": "Ticket", "배터리": "Battery", "드럼": "Drum", "생쥐": "Mouse", "거북": "Turtle", "셰프": "Chef", "산타클로스": "Santa",
@@ -1505,7 +1518,7 @@ const modeCard = k => {
   const m = MODES[k];
   return `<button class="mode" style="--mc:${m.color}" data-a="pick" data-v="${k}">
     <span class="swatch"></span><span class="blob"></span>
-    <span class="name">${m.name}</span>
+    <span class="name">${m.name}${enName(k)}</span>
     <span class="pitch">${m.pitch}</span>
     <span class="ppl">${m.ppl}</span>
   </button>`;
@@ -1581,7 +1594,7 @@ function modeView() {
   const k = U.pick, m = MODES[k];
   return `<section class="screen">${langCorner()}
     <button class="topback" data-a="home">${L(`← All games`, `← 게임 목록`)}</button>
-    <div><div class="display" style="font-size:clamp(46px,15vw,76px);color:var(--accent)">${m.name}</div></div>
+    <div><div class="display" style="font-size:clamp(46px,15vw,76px);color:var(--accent)">${m.name}${enName(k)}</div></div>
     <div class="dim" style="font-size:16px;line-height:1.4">${m.pitch}</div>
     <div class="card stack"><div class="eyebrow">${L(`How to play`, `게임 방법`)}</div>${rulesBlock(k)}</div>
     <div class="bottom">
@@ -1642,7 +1655,7 @@ function lobbyView() {
     <div class="faint small center">${L(`Others join by opening this page and tapping <b>Join a room</b>.`, `친구들은 이 페이지에서 <b>방에 들어가기</b>를 누르면 돼요.`)}</div>
     ${netbar()}
     <div class="card tint stack">
-      <div class="row"><div class="grow"><div class="eyebrow">${L(`Tonight's game`, `오늘의 게임`)}</div><div class="display" style="font-size:36px;color:var(--accent)">${m.name}</div></div>
+      <div class="row"><div class="grow"><div class="eyebrow">${L(`Tonight's game`, `오늘의 게임`)}</div><div class="display" style="font-size:36px;color:var(--accent)">${m.name}${enName(S.mode)}</div></div>
         ${host ? `<button class="ghost" data-a="modePick">${L(`Change`, `바꾸기`)}</button>` : ""}</div>
       <div class="dim" style="line-height:1.4">${m.pitch}</div>
       <hr class="sep"><div class="eyebrow">${L(`Quick rules`, `간단 규칙`)}</div>${rulesBlock(S.mode)}
@@ -1676,7 +1689,7 @@ function oneView() {
   const g = S.g, W = joWord(g), gs = guesserOf(g), gv = givers(g), k = perClue(g);
   let h = topbar(L(`Card ${g.round} · ${g.left} left · ${g.score} ✓`, `카드 ${g.round} · ${g.left}장 남음 · ${g.score} ✓`));
   if (!inGame()) return h + spectator();
-  const wordCard = promptCard(`<div class="eyebrow">${L(`Mystery word`, `비밀 단어`)}</div><div class="t">${esc(wt(W.w))}</div>`);
+  const wordCard = promptCard(`<div class="eyebrow">${L(`Mystery word`, `비밀 단어`)}</div><div class="t">${wtx(W.w)}</div>`);
   const pass = ROLE === "pass";
   const isG = !pass && ME === gs, isGiver = pass || gv.includes(ME);
   const skipOffline = hostHelp(gv.filter(p => !g.clues[p]), "joSkipClue");
@@ -1738,7 +1751,7 @@ function oneView() {
 /* ---------- SO CLOVER! ---------- */
 function cardHtml(w, r, o = {}) {
   const f = faces(w, r), hot = o.slot != null ? OUT[o.slot] : [];
-  const words = f.map((x, s) => `<span class="cw s${s} ${hot.includes(s) ? "hot" : ""}">${esc(wt(x))}</span>`).join("");
+  const words = f.map((x, s) => `<span class="cw s${s} ${hot.includes(s) ? "hot" : ""}">${wtx(x)}</span>`).join("");
   const cls = ["ccard", o.act ? "act" : "", o.sel ? "sel" : "", o.cls || ""].join(" ");
   const tap = o.act ? `data-a="clPick" data-v="${o.p}" role="button" tabindex="0" aria-label="${L(`Card: ${f.map(wt).map(esc).join(", ")}${o.sel ? " (selected)" : ""}`, `카드: ${f.map(wt).map(esc).join(", ")}${o.sel ? " (선택됨)" : ""}`)}"` : "";
   return `<div class="${cls}" ${tap}>${words}${o.rot ? `<button class="rot" data-a="clRot" data-v="${o.p}" aria-label="${L(`Turn this card`, `이 카드 돌리기`)}">↻</button>` : ""}${o.mark || ""}</div>`;
@@ -1758,7 +1771,7 @@ function cloverView() {
       const b = g.boards[pid];
       const leaves = [0, 1, 2, 3].map(n => ({ t: U.drafts[`cl-${pid}-${n}`] || String(n + 1), q: !U.drafts[`cl-${pid}-${n}`] }));
       const slots = b.cards.map((w, s) => cardHtml(w, b.rot[s], { slot: s }));
-      const rows = [0, 1, 2, 3].map(n => { const [x, y] = leafWords(b, n).map(wt);
+      const rows = [0, 1, 2, 3].map(n => { const [x, y] = leafWords(b, n).map(wti);
         return `<div class="field"><div class="leafrow"><span class="leafno">${n + 1}</span><span class="pairlbl"><b>${esc(x)}</b> + <b>${esc(y)}</b></span></div>
           <input class="inp" id="cl-${pid}-${n}" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="${n < 3 ? "next" : "done"}" placeholder="${L(`One word that links them`, `둘을 이어 주는 한 단어`)}" value="${esc(U.drafts[`cl-${pid}-${n}`] || "")}" aria-label="${L(`Leaf ${n + 1}: ${esc(x)} and ${esc(y)}`, `잎 ${n + 1}: ${esc(x)}, ${esc(y)}`)}"></div>`; }).join("");
       return hint(L(`Your secret clover. Each leaf touches the two dark words beside it. Write one word per leaf that links them.`, `내 비밀 클로버예요. 잎마다 바로 옆의 진한 단어 두 개가 닿아 있어요. 그 둘을 이어 주는 말을 한 단어로 쓰세요.`))
@@ -1817,7 +1830,7 @@ function cloverView() {
 
 /* ---------- MEDIUM ---------- */
 function pairHtml(g, sub) {
-  const pw = i => g.pair[i] != null ? `<div class="pw">${esc(wt(g.pair[i]))}${sub ? `<small>${esc(nm(i ? g.b : g.a))}</small>` : ""}</div>`
+  const pw = i => g.pair[i] != null ? `<div class="pw">${wtx(g.pair[i])}${sub ? `<small>${esc(nm(i ? g.b : g.a))}</small>` : ""}</div>`
     : `<div class="pw q">?<small>${esc(nm(i ? g.b : g.a))}</small></div>`;
   return `<div class="pair">${pw(0)}<span class="plus">+</span>${pw(1)}</div>`;
 }
@@ -1833,8 +1846,8 @@ function mediumView() {
     h += pairOf + pairHtml(g, true);
     if (mine(who)) {
       const who2 = ROLE === "host" && ME !== who ? ` ${L(`(offline, so you pick for them)`, `(연결이 끊겨서 대신 골라요)`)}` : "";
-      h += hint(g.phase === "pickA" ? L(`<b>${esc(you(who))}</b>${who2}, play a word from your hand.`, `<b>${esc(you(who))}</b>${who2}, 손에 든 단어를 한 장 내세요.`) : L(`<b>${esc(you(who))}</b>${who2}, play a word that goes with <b>${esc(wt(g.pair[0]))}</b>.`, `<b>${esc(you(who))}</b>${who2}, <b>${esc(wt(g.pair[0]))}</b>에 어울리는 단어를 내세요.`));
-      h += `<div class="hand">${g.hands[who].map((w, i) => `<button class="hcard" data-a="mdPick" data-v="${who}" data-i="${i}">${esc(wt(w))}</button>`).join("")}</div>`;
+      h += hint(g.phase === "pickA" ? L(`<b>${esc(you(who))}</b>${who2}, play a word from your hand.`, `<b>${esc(you(who))}</b>${who2}, 손에 든 단어를 한 장 내세요.`) : L(`<b>${esc(you(who))}</b>${who2}, play a word that goes with <b>${esc(wti(g.pair[0]))}</b>.`, `<b>${esc(you(who))}</b>${who2}, <b>${esc(wti(g.pair[0]))}</b>에 어울리는 단어를 내세요.`));
+      h += `<div class="hand">${g.hands[who].map((w, i) => `<button class="hcard" data-a="mdPick" data-v="${who}" data-i="${i}">${wtx(w)}</button>`).join("")}</div>`;
       return h;
     }
     return h + wait(L(`${esc(nm(who))} is picking a word`, `${esc(nm(who))} 님이 단어를 고르는 중`));
@@ -1870,7 +1883,7 @@ function mediumView() {
     if (g.match) h += `<div class="banner good"><span class="big">+${mdPts(g)}</span>${["", L("First try! Mind readers.", "한 번에 통했어요!"), L("Matched on the second try", "두 번 만에 통했어요"), L("Just made it on the last try", "마지막에 겨우 통했어요")][g.tries]}</div>`;
     else if (over) h += `<div class="banner bad"><span class="big">${L(`No match`, `안 통했어요`)}</span>${L(`Three tries and no match. 0 points.`, `세 번 모두 달라서 0점이에요.`)}</div>`;
     else h += `<div class="banner neutral"><span class="big">${L(`No match`, `안 통했어요`)}</span>${L(`Now find the word between <b>${esc(g.said[g.a])}</b> and <b>${esc(g.said[g.b])}</b>.`, `이제 <b>${esc(g.said[g.a])}</b>, <b>${esc(g.said[g.b])}</b> 사이에 있는 말을 찾으세요.`)}</div>`;
-    if (g.chain.length > 1) h += `<div class="chain">${g.chain.map((c, i) => `<div>${L(`Try ${i + 1}: ${esc(wt(c[0]))} + ${esc(wt(c[1]))}`, `${i + 1}번째: ${esc(wt(c[0]))} + ${esc(wt(c[1]))}`)}</div>`).join("")}</div>`;
+    if (g.chain.length > 1) h += `<div class="chain">${g.chain.map((c, i) => `<div>${L(`Try ${i + 1}: ${esc(wti(c[0]))} + ${esc(wti(c[1]))}`, `${i + 1}번째: ${esc(wti(c[0]))} + ${esc(wti(c[1]))}`)}</div>`).join("")}</div>`;
     h += `<div class="bottom">${!g.match && (pass || g.roster.includes(ME)) ? `<button class="ghost" data-a="mdCount">${L(`We said the same thing, count it`, `같은 말이니까 통한 걸로 하기`)}</button>` : ""}
       <button class="cta" data-a="mdNext">${last ? L("See how you did", "결과 보기") : over ? L("Next round", "다음 라운드") : L(`Try ${g.tries + 1} of 3`, `${g.tries + 1}번째 도전`)}</button></div>`;
     return h;
@@ -1888,7 +1901,7 @@ function overView() {
     head = s >= 13 ? L("Perfect score!", "만점!") : s >= 12 ? L("Incredible!", "거의 만점!") : s >= 11 ? L("Awesome!", "대단해요!") : s >= 9 ? L("Wow, not bad!", "꽤 잘했어요!") : s >= 7 ? L("You're in the club", "절반은 넘었어요") : s >= 4 ? L("A good start", "시작이 좋아요") : L("Try again!", "한 판 더 해요!");
     sub = L(`${g.score} of ${g.cards} cards`, `카드 ${g.cards}장 중 ${g.score}장`);
     good = s >= 7;
-    extra = `<div class="chips">${g.hist.map(x => `<span class="chip ${x.r === "right" ? "done" : "bad"}">${x.r === "right" ? "✓" : "✗"} ${esc(wt(x.w))}</span>`).join("")}</div>`;
+    extra = `<div class="chips">${g.hist.map(x => `<span class="chip ${x.r === "right" ? "done" : "bad"}">${x.r === "right" ? "✓" : "✗"} ${esc(wti(x.w))}</span>`).join("")}</div>`;
   } else if (g.type === "clover") {
     const pct = g.possible ? g.score / g.possible : 0;
     head = pct >= .9 ? L("Four-leaf luck!", "네 잎의 행운!") : pct >= .65 ? L("Clover crew", "클로버 단짝들") : pct >= .4 ? L("Budding nicely", "새싹이 돋는 중") : L("Weeds, mostly", "잡초가 더 많아요");
@@ -1972,6 +1985,13 @@ document.addEventListener("compositionstart", () => { Ime.on = true; });
 document.addEventListener("compositionend", () => { Ime.on = false; });
 document.addEventListener("input", () => { Ime.last = Date.now(); }, true);
 document.addEventListener("click", () => Ime.done(), true);
+// Room codes are A to Z. With the keyboard left in Korean, read each Hangul letter as the key it sits on: ㅂㅈㄷㄱ is QWER.
+const HANGUL_KEYS = Object.fromEntries("ㅂQ ㅃQ ㅈW ㅉW ㄷE ㄸE ㄱR ㄲR ㅅT ㅆT ㅛY ㅕU ㅑI ㅐO ㅒO ㅔP ㅖP ㅁA ㄴS ㅇD ㄹF ㅎG ㅗH ㅓJ ㅏK ㅣL ㅋZ ㅌX ㅊC ㅍV ㅠB ㅜN ㅡM ㅘHK ㅙHO ㅚHL ㅝNJ ㅞNP ㅟNL ㅢML ㄳRT ㄵSW ㄶSG ㄺFR ㄻFA ㄼFQ ㄽFT ㄾFX ㄿFV ㅀFG ㅄQT".split(" ").map(x => [x[0], x.slice(1)]));
+const roomCode = s => String(s).replace(/[가-힣]/g, c => {
+  const n = c.charCodeAt(0) - 0xac00;
+  return "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"[Math.floor(n / 588)] + "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ"[Math.floor(n % 588 / 28)] + ("ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ"[n % 28 - 1] || "");
+}).replace(/[ㄱ-ㅣ]/g, c => HANGUL_KEYS[c] || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
+document.addEventListener("compositionend", e => { if (e.target.id === "joincode") { e.target.value = roomCode(e.target.value); U.drafts.joincode = e.target.value; } });
 
 let lastKey = "";
 function render() {
@@ -2098,14 +2118,14 @@ const clearDrafts = ids => ids.forEach(id => delete U.drafts[id]);
 
 document.addEventListener("input", e => {
   const t = e.target; if (!t.id) return;
-  if (t.id === "joincode") t.value = t.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
+  if (t.id === "joincode" && !(e.isComposing && /[ㄱ-ㅣ가-힣]/.test(t.value))) t.value = roomCode(t.value);
   U.drafts[t.id] = t.value;
   // keep the clover's leaves in step with what's being typed
   const m = /^cl-.+-(\d)$/.exec(t.id);
   if (m) { const leaf = document.querySelector(`.leaf.l${m[1]}`); if (leaf) { leaf.textContent = t.value.trim() || String(Number(m[1]) + 1); leaf.classList.toggle("q", !t.value.trim()); } }
 });
 document.addEventListener("keydown", e => {
-  if (e.key !== "Enter" || !e.target.id || e.isComposing) return;   // that Enter only finishes a Korean syllable
+  if (e.key !== "Enter" || !e.target.id || e.keyCode === 229) return;   // 229: the keyboard used that Enter to finish a syllable. The Done key on phones sends 13 and should submit.
   Ime.done();
   const id = e.target.id;
   const nextIn = () => { const all = [...document.querySelectorAll("input.inp")], i = all.indexOf(e.target); if (i > -1 && all[i + 1]) { all[i + 1].focus(); return true; } return false; };
@@ -2151,7 +2171,7 @@ function handle(a, v, el) {
     }
     case "createRoom": createRoom(); return;
     case "joinRoom": {
-      const code = String(U.drafts.joincode ?? U.joinCode).toUpperCase(), name = cleanName(U.drafts.joinname ?? U.name);
+      const code = roomCode(U.drafts.joincode ?? U.joinCode), name = cleanName(U.drafts.joinname ?? U.name);
       if (code.length !== 4) { U.err = L("Room codes are 4 letters.", "방 코드는 알파벳 네 글자예요."); render(); return; }
       if (!name) { U.err = L("Enter your name.", "이름을 입력하세요."); render(); return; }
       U.joinCode = code; U.name = name; store.set("wordgames-name", name);
