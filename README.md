@@ -15,7 +15,7 @@ Tap **EN / 한국어** to switch. Rules, buttons and words all change. The Korea
 
 ## Two ways to play
 - **One phone:** pass it around. Secret screens stay covered until the right player taps "I'm …".
-  In Medium you say your words out loud on 3-2-1, then type what you each said.
+  In Medium you pass the phone so each of you types a word in secret, then reveal both together.
 - **Rooms:** the host taps *Start a room* and shares the 4-letter code or invite link. Everyone plays on their own phone.
   Rooms are peer-to-peer (WebRTC via [PeerJS](https://peerjs.com/)), so there's no server to run.
   The host's phone runs the game, so the host keeps Word Games open. The host can play for anyone who goes offline, or remove them from the game.

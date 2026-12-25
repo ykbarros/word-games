@@ -252,10 +252,6 @@
   .tries{display:flex;gap:6px;justify-content:center}
   .tries i{width:10px;height:10px;border-radius:50%;background:var(--panel-2);border:1px solid var(--line)}
   .tries i.on{background:var(--accent);border-color:transparent}
-  .countdown{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,6,12,.86);z-index:45;
-    font-family:var(--display);text-transform:uppercase;color:var(--accent);font-size:min(40vw,220px);text-align:center;line-height:1}
-  .countdown span{animation:pop .5s cubic-bezier(.2,.9,.3,1.3) both}
-  .countdown span.say{font-size:min(16vw,90px)}
 
   /* sheet */
   .sheet{position:fixed;inset:0;background:rgba(5,6,12,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:30;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s ease both}
@@ -268,7 +264,7 @@
   .confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
   .room-code{font-family:var(--display);font-size:clamp(54px,18vw,80px);letter-spacing:.14em;line-height:1;color:var(--accent);text-align:center}
   hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
-  @media (prefers-reduced-motion: reduce){ .screen,.said div,.countdown span{animation:none} }
+  @media (prefers-reduced-motion: reduce){ .screen,.said div{animation:none} }
 </style>
 <style>
   /* language switch + Korean typography */
@@ -928,12 +924,12 @@ const MODES = {
   },
   medium: {
     get name() { return L("Medium", "찌찌뽕"); }, color: "var(--m-medium)", min: 2, max: 10, get ppl() { return L("2–10 players · co-op", "2~10명 · 협동"); },
-    get pitch() { return L("Two players, two words. On 3-2-1, both say the word that sits between them. Can you read each other's minds?", "두 사람, 두 단어. 하나, 둘, 셋에 그 사이에 있는 단어를 동시에 말하세요. 같은 말이 나올까요?"); },
+    get pitch() { return L("Two players, two words. Each secretly types the word that sits between them. Can you read each other's minds?", "두 사람, 두 단어. 그 사이에 있는 단어를 각자 몰래 적으세요. 같은 말이 나올까요?"); },
     get rules() { return [
       L("Two players each play a word card from their hand.", "두 사람이 손에 든 단어 카드를 한 장씩 내요."),
-      L("Count 3-2-1 and both say a word that connects the two. Match to score!", "3, 2, 1을 세고 두 단어를 이어 주는 말을 동시에 외쳐요. 같은 말이면 점수를 받아요!"),
-      L("No match? The two words you just said become the new pair. You get 3 tries, for 3, 2 or 1 point.", "다르면 방금 말한 두 단어로 다시 해요. 기회는 세 번이고, 빨리 맞힐수록 3점, 2점, 1점을 받아요."),
-      L("You can't say either word that's on the table. Every round, the next pair plays.", "이미 나와 있는 단어는 말할 수 없어요. 라운드마다 다음 두 사람이 해요.")
+      L("Each secretly types a word that connects the two, then you reveal them together. Match to score!", "두 단어를 이어 주는 말을 각자 몰래 적고, 동시에 공개해요. 같은 말이면 점수를 받아요!"),
+      L("No match? The two words you just typed become the new pair. You get 3 tries, for 3, 2 or 1 point.", "다르면 방금 적은 두 단어로 다시 해요. 기회는 세 번이고, 빨리 맞힐수록 3점, 2점, 1점을 받아요."),
+      L("You can't use either word that's on the table. Every round, the next pair plays.", "이미 나와 있는 단어는 쓸 수 없어요. 라운드마다 다음 두 사람이 해요.")
     ]; }
   }
 };
@@ -1284,15 +1280,10 @@ function apply(a, from) {
         const t = cleanWord(a.val);
         if (g.phase !== "say" || (v !== g.a && v !== g.b) || !may(v) || g.said[v] || !t || onTable(g, t)) break;
         g.said[v] = t;
-        if (g.said[g.a] && g.said[g.b]) mdReveal(g);
+        if (g.said[g.a] && g.said[g.b] && ROLE !== "pass") mdReveal(g);   // one phone waits for the Reveal button
         break;
       }
-      case "mdBoth": {      // one phone: both words said out loud, typed in afterwards
-        const [x, y] = (Array.isArray(a.val) ? a.val : []).map(cleanWord);
-        if (ROLE !== "pass" || g.phase !== "say" || !x || !y || onTable(g, x) || onTable(g, y)) break;
-        g.said = { [g.a]: x, [g.b]: y }; mdReveal(g);
-        break;
-      }
+      case "mdShow": if (ROLE === "pass" && g.phase === "say" && g.said[g.a] && g.said[g.b]) mdReveal(g); break;
       case "mdCount": if (g.phase === "reveal" && !g.match && anyOf(g.roster)) g.match = true; break;
       case "mdNext":
         if (g.phase === "reveal") {
@@ -1711,7 +1702,7 @@ function oneView() {
     if (pass) {
       const next = gv.find(p => !g.clues[p]);
       if (!revealed(next)) return h + handoff(nm(next), L("Pass the phone to", "폰을 넘겨주세요"), L(`<b>${esc(nm(gs))}</b> is guessing this round, so they mustn't see.`, `이번 술래는 <b>${esc(nm(gs))}</b> 님이에요. 술래가 못 보게 하세요.`))
-        + showBtn(next, L(`I'm ${esc(nm(next))}. Show the word`, `${esc(nm(next))} 본인이에요. 단어 보기`)) + `<div class="faint small center">${L(`${done}/${gv.length} clues in`, `힌트 ${done}/${gv.length}`)}</div>`;
+        + showBtn(next, L(`I'm ${esc(nm(next))}. Show the word`, `단어 보기`)) + `<div class="faint small center">${L(`${done}/${gv.length} clues in`, `힌트 ${done}/${gv.length}`)}</div>`;
       return h + form(next);
     }
     if (isG) return h + roleBar("🤔", L("Guessing this round", "이번 술래"), gs) + wait(L(`The others are writing clues (${done}/${gv.length})`, `나머지가 힌트를 쓰는 중 (${done}/${gv.length})`)) + statusChips(gv, p => g.clues[p]) + skipOffline;
@@ -1733,7 +1724,7 @@ function oneView() {
   const board = `<div class="gclues">${kept.map(c => `<span class="gclue">${esc(c.t)}</span>`).join("") || `<div class="faint">${L(`Every clue was cancelled!`, `힌트가 모두 지워졌어요!`)}</div>`}</div>`
     + (gone ? `<div class="faint small center">${L(`${gone} clue${gone > 1 ? "s were" : " was"} cancelled`, `힌트 ${gone}개가 지워졌어요`)}</div>` : "");
   if (g.phase === "guess") {
-    if (pass && !revealed(gs)) return h + handoff(nm(gs), L("Pass the phone to", "폰을 넘겨주세요"), L("Your clues are ready.", "힌트가 준비됐어요.")) + showBtn(gs, L(`I'm ${esc(nm(gs))}. Show my clues`, `${esc(nm(gs))} 본인이에요. 힌트 보기`));
+    if (pass && !revealed(gs)) return h + handoff(nm(gs), L("Pass the phone to", "폰을 넘겨주세요"), L("Your clues are ready.", "힌트가 준비됐어요.")) + showBtn(gs, L(`I'm ${esc(nm(gs))}. Show my clues`, `힌트 보기`));
     if (pass || isG || (ROLE === "host" && !online(gs))) {
       return h + roleBar("🤔", L("Your clues", "받은 힌트"), gs) + board
         + `<input class="inp big" id="jg" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="${L(`Your guess`, `정답 입력`)}" value="${esc(U.drafts.jg || "")}" aria-label="${L(`Your guess`, `정답 입력`)}">`
@@ -1787,7 +1778,7 @@ function cloverView() {
     if (pass) {
       const next = g.roster.find(p => !g.boards[p].clues);
       if (!revealed(next)) return h + handoff(nm(next), L("Pass the phone to", "폰을 넘겨주세요"), L("Everyone else, look away. Your clover is secret.", "나머지는 눈을 돌려 주세요. 클로버는 비밀이에요."))
-        + showBtn(next, L(`I'm ${esc(nm(next))}. Show my clover`, `${esc(nm(next))} 본인이에요. 클로버 보기`)) + `<div class="faint small center">${L(`${done}/${g.roster.length} clovers done`, `클로버 ${done}/${g.roster.length} 완성`)}</div>`;
+        + showBtn(next, L(`I'm ${esc(nm(next))}. Show my clover`, `클로버 보기`)) + `<div class="faint small center">${L(`${done}/${g.roster.length} clovers done`, `클로버 ${done}/${g.roster.length} 완성`)}</div>`;
       return h + form(next);
     }
     if (g.boards[ME].clues) return h + wait(L(`Waiting for everyone's clovers (${done}/${g.roster.length})`, `다른 사람의 클로버를 기다리는 중 (${done}/${g.roster.length})`)) + statusChips(g.roster, p => g.boards[p].clues)
@@ -1860,11 +1851,14 @@ function mediumView() {
   if (g.phase === "say") {
     h += pairOf + triesHtml(g) + pairHtml(g, g.tries === 1);
     if (pass) {
-      return h + hint(L(`Think of a word that sits between these two. Tap <b>3-2-1</b>, and both say your word out loud together. Then type what you each said.`, `두 단어 사이에 있는 말을 떠올리세요. <b>3-2-1</b>을 누르고 둘이 동시에 외친 다음, 각자 한 말을 입력하세요.`))
-        + `<button class="cta alt" data-a="countdown">3 · 2 · 1</button>`
-        + `<div class="field"><label for="mp-0">${L(`${esc(nm(g.a))} said`, `${esc(nm(g.a))} 님이 한 말`)}</label><input class="inp big" id="mp-0" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" value="${esc(U.drafts["mp-0"] || "")}"></div>`
-        + `<div class="field"><label for="mp-1">${L(`${esc(nm(g.b))} said`, `${esc(nm(g.b))} 님이 한 말`)}</label><input class="inp big" id="mp-1" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" value="${esc(U.drafts["mp-1"] || "")}"></div>`
-        + `<div class="bottom"><button class="cta" data-a="mdBoth">${L(`Did we match?`, `통했을까?`)}</button></div>`;
+      const next = !g.said[g.a] ? g.a : !g.said[g.b] ? g.b : null;
+      if (!next) return h + handoff(L("Both of you", "둘이 함께"), L("Both words are in", "두 단어가 모두 들어왔어요"), L("Put the phone where you can both see it.", "둘 다 볼 수 있게 폰을 놓으세요."))
+        + `<div class="bottom"><button class="cta" data-a="mdShow">${L(`Reveal`, `공개하기`)}</button></div>`;
+      if (!revealed(next)) return h + handoff(nm(next), L("Pass the phone to", "폰을 넘겨주세요"), L(`Keep your word secret from <b>${esc(nm(next === g.a ? g.b : g.a))}</b>.`, `<b>${esc(nm(next === g.a ? g.b : g.a))}</b> 님이 못 보게 적으세요.`))
+        + showBtn(next, L(`I'm ${esc(nm(next))}. Type my word`, `단어 적기`));
+      return h + hint(L(`<b>${esc(nm(next))}</b>, type a word that sits between these two.`, `<b>${esc(nm(next))}</b> 님, 두 단어 사이에 있는 말을 적으세요.`))
+        + `<input class="inp big" id="ms-${next}" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="${L(`Your word`, `내 단어`)}" value="${esc(U.drafts["ms-" + next] || "")}" aria-label="${L(`Your word`, `내 단어`)}">`
+        + `<div class="bottom"><button class="cta" data-a="mdSay" data-v="${next}">${L(`Lock in`, `제출`)}</button></div>`;
     }
     const inPair = ME === g.a || ME === g.b;
     const n = [g.a, g.b].filter(p => g.said[p]).length;
@@ -1889,7 +1883,7 @@ function mediumView() {
     else if (over) h += `<div class="banner bad"><span class="big">${L(`No match`, `안 통했어요`)}</span>${L(`Three tries and no match. 0 points.`, `세 번 모두 달라서 0점이에요.`)}</div>`;
     else h += `<div class="banner neutral"><span class="big">${L(`No match`, `안 통했어요`)}</span>${L(`Now find the word between <b>${esc(g.said[g.a])}</b> and <b>${esc(g.said[g.b])}</b>.`, `이제 <b>${esc(g.said[g.a])}</b>, <b>${esc(g.said[g.b])}</b> 사이에 있는 말을 찾으세요.`)}</div>`;
     if (g.chain.length > 1) h += `<div class="chain">${g.chain.map((c, i) => `<div>${L(`Try ${i + 1}: ${esc(wti(c[0]))} + ${esc(wti(c[1]))}`, `${i + 1}번째: ${esc(wti(c[0]))} + ${esc(wti(c[1]))}`)}</div>`).join("")}</div>`;
-    h += `<div class="bottom">${!g.match && (pass || g.roster.includes(ME)) ? `<button class="ghost" data-a="mdCount">${L(`We said the same thing, count it`, `같은 말이니까 통한 걸로 하기`)}</button>` : ""}
+    h += `<div class="bottom">${!g.match && (pass || g.roster.includes(ME)) ? `<button class="ghost" data-a="mdCount">${L(`Same meaning, count it`, `같은 말이니까 통한 걸로 하기`)}</button>` : ""}
       <button class="cta" data-a="mdNext">${last ? L("See how you did", "결과 보기") : over ? L("Next round", "다음 라운드") : L(`Try ${g.tries + 1} of 3`, `${g.tries + 1}번째 도전`)}</button></div>`;
     return h;
   }
@@ -2018,7 +2012,7 @@ function render() {
   if (!S || S.stage !== "over") U.cele = false;
 }
 
-/* ================= toast, confetti, countdown ================= */
+/* ================= toast, confetti ================= */
 let toastT;
 function toast(msg) {
   const old = document.querySelector(".toast"); if (old) old.remove();
@@ -2037,14 +2031,6 @@ function confetti() {
     P.forEach(p => { p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += .15; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
     if (++f < 150) requestAnimationFrame(tick); else c.remove();
   })();
-}
-function countdown() {
-  if (document.querySelector(".countdown")) return;
-  const el = document.createElement("div"); el.className = "countdown"; el.setAttribute("aria-live", "assertive");
-  document.body.appendChild(el);
-  const steps = ["3", "2", "1", L("Say it!", "외쳐요!")];
-  steps.forEach((t, i) => setTimeout(() => { el.innerHTML = `<span class="${i === 3 ? "say" : ""}">${t}</span>`; }, i * 800));
-  setTimeout(() => { el.remove(); const i = $("#mp-0"); if (i) i.focus(); }, steps.length * 800 + 300);
 }
 
 /* ================= input handling ================= */
@@ -2141,8 +2127,6 @@ document.addEventListener("keydown", e => {
   else if (id === "jg") handle("joGuess");
   else if (id.startsWith("cl-")) { if (/-3$/.test(id) || !nextIn()) handle("clWrite", id.slice(3).replace(/-\d$/, "")); }
   else if (id.startsWith("ms-")) handle("mdSay", id.slice(3));
-  else if (id === "mp-0") nextIn();
-  else if (id === "mp-1") handle("mdBoth");
 });
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-a]"); if (!el || el.disabled) return;
@@ -2190,7 +2174,6 @@ function handle(a, v, el) {
     case "modePick": U.sheet = { k: "modes" }; render(); return;
     case "close": case "scrim": U.sheet = null; render(); return;
     case "reveal": U.rev = revKey(v); render(); scrollTo(0, 0); return;
-    case "countdown": countdown(); return;
     case "leave": ask(L("Leave this room?", "방에서 나갈까요?"), L("Leave", "나가기"), "yesLeave"); return;
     case "closeRoom": ask(L("Close the room for everyone?", "방을 닫을까요? 모두 나가게 돼요."), L("Close room", "방 닫기"), "yesClose"); return;
     case "endPass": ask(L("End this game?", "게임을 끝낼까요?"), L("End game", "게임 끝내기"), "yesEnd"); return;
@@ -2247,12 +2230,7 @@ function handle(a, v, el) {
     case "mdSay": {
       const w = readWords(["ms-" + v], false); if (!w) return;
       if (onTable(g, w[0])) { toast(L("That word's already on the table", "이미 나온 단어예요")); return; }
-      clearDrafts(["ms-" + v]); act({ type: "mdSay", v, val: w[0] }); return;
-    }
-    case "mdBoth": {
-      const w = readWords(["mp-0", "mp-1"], false); if (!w) return;
-      if (w.some(x => onTable(g, x))) { toast(L("You can't say a word that's already on the table", "이미 나온 단어는 말할 수 없어요")); return; }
-      clearDrafts(["mp-0", "mp-1"]); act({ type: "mdBoth", val: w }); scrollTo(0, 0); return;
+      clearDrafts(["ms-" + v]); act({ type: "mdSay", v, val: w[0] }); scrollTo(0, 0); return;
     }
 
     /* ---- game actions (go through the host) ---- */
