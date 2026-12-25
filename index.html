@@ -222,6 +222,11 @@
   .cw .wen{font-size:max(8.5px,.76em);margin:2px 0 0}
   .cw.s1,.cw.s3{flex-direction:column}
   .cw.s1 .wen,.cw.s3 .wen{margin:0 2px 0 0}
+  /* Korean on the sides of a card or clover: syllables stacked upright, the same way on left and right */
+  html:lang(ko) .cw.s3,html:lang(ko) .leaf.l3{transform:none}
+  html:lang(ko) .cw.s3{flex-direction:column-reverse}
+  html:lang(ko) .cw.s3 .wen{margin:0 0 0 2px}
+  html:lang(ko) .leaf.q{text-orientation:upright}
   .pw .wen{font-size:.6em;color:inherit;margin-top:3px}
 
   /* ---- Medium ---- */
